@@ -111,10 +111,10 @@ Base path: `/api/v1`
 | Suppliers | `GET /suppliers` · `POST /suppliers` · `PUT /suppliers/{id}` |
 | Purchases | `GET /purchases` · `POST /purchases` · `POST /purchases/{id}/confirm` · `POST /purchases/{id}/receive` · `POST /purchases/{id}/cancel` |
 | Sales | `GET /sales` · `POST /sales` · `GET /sales/{id}` · `POST /sales/{id}/cancel` · `GET /sales/{id}/payments` |
-| Payments | `GET /payments` · `POST /payments` · `GET /payments/{id}` — `cashRegisterId` (optional) records a cash transaction on the register when `paymentMethod` is `CASH` |
+| Payments | `GET /payments` · `POST /payments` · `GET /payments/{id}` |
 | Stock | `GET /stock/{productId}` · `GET /stock/movements` · `POST /stock/adjustments` · `GET /stock/alerts` |
 | Inventory | `GET /inventories` · `POST /inventories` · `POST /inventories/{id}/start` · `POST /inventories/{id}/items` · `POST /inventories/{id}/validate` · `POST /inventories/{id}/cancel` |
-| Expenses | `GET /expenses` · `POST /expenses` · `POST /expenses/{id}/pay` · `POST /expenses/{id}/cancel` — `cashRegisterId` (optional) in the pay request records a cash transaction when `paymentMethod` is `CASH` |
+| Expenses | `GET /expenses` · `POST /expenses` · `POST /expenses/{id}/pay` · `POST /expenses/{id}/cancel` |
 | Recurring expenses | `GET /recurring-expenses` · `POST /recurring-expenses` · `PATCH /recurring-expenses/{id}/status` |
 | Expense categories | `GET /expense-categories` · `POST /expense-categories` |
 | Payroll | `GET /payroll` · `POST /payroll` · `POST /payroll/{id}/pay` · `POST /payroll/salary-records` · `GET /payroll/salary-records/{employeeId}` |
@@ -168,7 +168,7 @@ Default roles: `ADMIN` · `MANAGER` · `CASHIER` · `INVENTORY_MANAGER`
 - **Audit log isolation** — written in a separate `REQUIRES_NEW` transaction so it persists even if the calling transaction rolls back. Triggered automatically on sale creation/cancellation, expense creation, and inventory validation.
 - **Offline sync dispatch** — `POST /sync/push` processes each operation through the real domain service (`SALE_CREATE` → `SaleService.create`, `SALE_CANCEL` → `SaleService.cancel`); idempotency is enforced at both the sync-operation and sale levels. `SALE_CANCEL` references the original sale by its client-assigned `operationUuid` (the `entityId` field).
 - **Inventory adjustment** — validation applies the counted-vs-theoretical *difference* to the live balance, not an absolute overwrite, so sales made between the count and validation are preserved.
-- **Cash register balance** — `POST /payments` (method `CASH`) records a `SALE_INCOME` transaction; `POST /expenses/{id}/pay` (method `CASH`) records an `EXPENSE_PAYMENT` transaction (negative). Both require `cashRegisterId` in the request body. The expected balance on session close is `openingBalance + SUM(financial_transactions)`.
+- **Cash register balance** — `POST /payments` (method `CASH`) records a `SALE_INCOME` transaction; `POST /expenses/{id}/pay` (method `CASH`) records an `EXPENSE_PAYMENT` transaction (negative). The backend automatically resolves the target register from the currently open cash session — no `cashRegisterId` needed in requests. If no session is open, the transaction is silently skipped. The expected balance on session close is `openingBalance + SUM(financial_transactions)`.
 
 ## Database migrations
 
