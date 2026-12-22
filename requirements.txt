@@ -1,0 +1,1985 @@
+# LA CAVE DES VINS
+## Backend Technical Specification
+
+**Document type:** Software Technical Specification  
+**Component:** Backend  
+**Architecture:** Modular Monolith  
+**Backend:** Java 21+ / Spring Boot  
+**Database:** MySQL 8+  
+**API:** REST  
+**API version:** v1  
+**Status:** Initial Technical Specification
+
+---
+
+# 1. Project Overview
+
+## 1.1. Purpose
+
+La Cave des Vins is a retail management application designed to centralize and automate the operations of a beverage and snack shop.
+
+The business sells:
+- Wines and wine-related products.
+- Alcoholic beverages.
+- Non-alcoholic beverages.
+- Snacks.
+- Other retail products.
+
+Currently, sales and inventory operations are recorded manually in notebooks.
+
+The objective is to replace these manual processes with a centralized digital management system.
+
+The backend will provide a common API consumed by three clients:
+
+- Web application (Angular).
+- Android application (Ionic + Angular + Capacitor).
+- iOS application (Ionic + Angular + Capacitor).
+
+The backend is responsible for business logic, data persistence, authentication, authorization, synchronization, financial calculations and auditability.
+
+## 1.2. Main objectives
+
+1. Centralize all business data.
+2. Automate sales and inventory management.
+3. Track all stock movements.
+4. Manage employees and application users.
+5. Manage operating expenses and salaries.
+6. Track cash movements and financial performance.
+7. Maintain a complete history of business operations.
+8. Support offline operations on all client platforms.
+9. Synchronize local operations with the central database when connectivity is restored.
+10. Support future business expansion, including multiple stores.
+
+## 1.3. Scope
+
+The backend will include the following functional modules:
+
+| Module | Responsibilities |
+|---|---|
+| Authentication | Login, logout, token management |
+| Authorization | Roles and permissions |
+| User Management | Application users |
+| Employee Management | Employee information |
+| Product Management | Products and categories |
+| Supplier Management | Supplier information |
+| Purchasing | Purchase orders and receipts |
+| Sales | Sales transactions |
+| Payments | Customer payments |
+| Inventory | Stocktaking sessions |
+| Stock | Stock movements and balances |
+| Finance | Expenses and financial reporting |
+| Payroll | Employee and manager salaries |
+| Cash Management | Cash registers and transactions |
+| Partnership | Capital contributions and profit distributions |
+| Dashboard | Business indicators |
+| Audit | Business operation history |
+| Synchronization | Offline/online synchronization |
+| Attachments | Receipts and supporting documents |
+| Settings | Business configuration |
+
+---
+
+# 2. Technical Architecture
+
+## 2.1. Architecture style
+
+The backend will use a **Modular Monolith** architecture.
+
+All functional modules will be deployed as a single Spring Boot application, but each module will have clearly defined responsibilities and boundaries.
+
+Microservices are not recommended at this stage because the application is intended for a relatively small retail business.
+
+A modular monolith provides:
+- Simpler deployment.
+- Easier maintenance.
+- Transactional consistency.
+- Reduced infrastructure costs.
+- Clear separation of business domains.
+- Possibility of extracting services later if required.
+
+## 2.2. Technology stack
+
+| Component | Technology |
+|---|---|
+| Language | Java 21+ |
+| Framework | Spring Boot 3.x+ |
+| API | Spring MVC / REST |
+| ORM | Spring Data JPA |
+| Persistence | Hibernate |
+| Database | MySQL 8+ |
+| Database migrations | Flyway |
+| Security | Spring Security |
+| Authentication | JWT |
+| Validation | Jakarta Bean Validation |
+| Mapping | MapStruct |
+| Logging | SLF4J + Logback |
+| API documentation | SpringDoc OpenAPI |
+| Testing | JUnit 5, Mockito |
+| Integration testing | Testcontainers |
+| Build | Maven |
+| Containerization | Docker |
+| Monitoring | Spring Boot Actuator |
+
+Dependencies and framework versions must be aligned with the selected Spring Boot release.
+
+## 2.3. High-level architecture
+
+The backend will expose REST endpoints to all client applications.
+
+```text
+                 CLIENT APPLICATIONS
+       +-------------+-------------+-------------+
+       |             |             |             |
+       |  Angular    |   Android   |     iOS     |
+       |   Web       |   Mobile    |   Mobile    |
+       |             |             |             |
+       +-------------+-------------+-------------+
+                     |
+                     | HTTPS / REST
+                     |
+              +------+------+
+              | API Layer   |
+              | Controllers |
+              +------+------+
+                     |
+              +------+------+
+              | Security    |
+              | JWT / RBAC  |
+              +------+------+
+                     |
+        +------------+-------------+
+        |            |             |
+   +----+----+  +----+----+   +----+----+
+   | Sales   |  | Stock   |   | Finance |
+   | Module  |  | Module  |   | Module  |
+   +---------+  +---------+   +---------+
+        |            |             |
+        +------------+-------------+
+                     |
+              +------+------+
+              | Persistence |
+              | JPA / Repos |
+              +------+------+
+                     |
+              +------+------+
+              |   MySQL     |
+              +-------------+
+```
+
+The synchronization engine and audit infrastructure will be cross-cutting components shared by the business modules.
+
+---
+
+# 3. Backend Project Structure
+
+The project must follow a domain-oriented package structure.
+
+```text
+cave-des-vins-backend/
+│
+├── src/main/java/com/cavedesvins/
+│   │
+│   ├── CaveDesVinsApplication.java
+│   │
+│   ├── config/
+│   │   ├── SecurityConfig.java
+│   │   ├── CorsConfig.java
+│   │   ├── JacksonConfig.java
+│   │   └── OpenApiConfig.java
+│   │
+│   ├── common/
+│   │   ├── exception/
+│   │   ├── response/
+│   │   ├── pagination/
+│   │   ├── enums/
+│   │   └── util/
+│   │
+│   ├── auth/
+│   ├── user/
+│   ├── role/
+│   ├── employee/
+│   ├── product/
+│   ├── category/
+│   ├── supplier/
+│   ├── purchase/
+│   ├── sale/
+│   ├── payment/
+│   ├── inventory/
+│   ├── stock/
+│   ├── finance/
+│   ├── payroll/
+│   ├── cash/
+│   ├── partnership/
+│   ├── dashboard/
+│   ├── audit/
+│   ├── synchronization/
+│   ├── attachment/
+│   └── settings/
+│
+├── src/main/resources/
+│   ├── application.yml
+│   ├── application-dev.yml
+│   ├── application-prod.yml
+│   └── db/migration/
+│
+└── src/test/
+```
+
+Each business module should contain its own:
+
+```text
+module/
+├── controller/
+├── service/
+├── repository/
+├── entity/
+├── dto/
+├── mapper/
+├── exception/
+└── enums/
+```
+
+Controllers must not contain business logic.
+
+Business operations must be implemented in service classes.
+
+Repositories must be responsible only for persistence operations.
+
+Cross-module dependencies must use application services or clearly defined interfaces rather than accessing another module's repositories indiscriminately.
+
+---
+
+# 4. Database Design
+
+## 4.1. General database conventions
+
+Database: `cave_des_vins`
+
+Naming conventions:
+- Tables: snake_case, plural.
+- Columns: snake_case.
+- Primary keys: `id`.
+- Foreign keys: `<entity>_id`.
+- UUIDs: stored as `BINARY(16)` or consistently as `CHAR(36)`.
+- Monetary amounts: `DECIMAL(15,2)`.
+- Quantities: `DECIMAL(12,3)` where fractional units are supported.
+- Timestamps: UTC.
+- Business timezone: configurable, initially Africa/Antananarivo.
+
+Common fields:
+
+```sql
+id BIGINT PRIMARY KEY AUTO_INCREMENT,
+created_at DATETIME(6) NOT NULL,
+updated_at DATETIME(6) NOT NULL
+```
+
+All important business entities should also have:
+- `created_by`
+- `updated_by`
+- `version` for optimistic locking where applicable.
+
+Historical business records must not be physically deleted.
+
+## 4.2. Authentication and authorization
+
+### users
+
+Stores application accounts.
+
+Fields:
+
+| Field | Type | Description |
+|---|---|---|
+| id | BIGINT | Primary key |
+| username | VARCHAR(100) | Unique username |
+| email | VARCHAR(255) | Optional email |
+| password_hash | VARCHAR(255) | Encoded password |
+| employee_id | BIGINT | Optional employee reference |
+| active | BOOLEAN | Account status |
+| last_login_at | DATETIME | Last successful login |
+| created_at | DATETIME | Creation date |
+| updated_at | DATETIME | Last update |
+
+### roles
+
+Stores application roles.
+
+Examples:
+- ADMIN
+- MANAGER
+- CASHIER
+- INVENTORY_MANAGER
+
+### permissions
+
+Stores granular permissions.
+
+Examples:
+- PRODUCT_READ
+- PRODUCT_CREATE
+- PRODUCT_UPDATE
+- SALE_CREATE
+- SALE_CANCEL
+- STOCK_READ
+- STOCK_ADJUST
+- INVENTORY_MANAGE
+- EXPENSE_READ
+- EXPENSE_CREATE
+- PAYROLL_MANAGE
+- FINANCIAL_REPORT_READ
+- USER_MANAGE
+- AUDIT_READ
+- PARTNERSHIP_MANAGE
+
+### user_roles
+
+Many-to-many relationship between users and roles.
+
+### role_permissions
+
+Many-to-many relationship between roles and permissions.
+
+Authorization must be checked on the backend, regardless of frontend visibility.
+
+## 4.3. Employee management
+
+### employees
+
+Stores employee information independently from application accounts.
+
+Fields:
+- id
+- first_name
+- last_name
+- phone
+- email
+- address
+- hire_date
+- termination_date
+- employment_status
+- notes
+- created_at
+- updated_at
+
+An employee may or may not have an application account.
+
+The manager's own salary should be represented through a dedicated manager remuneration record or an explicitly identified owner/manager employee record.
+
+---
+
+# 5. Product Management
+
+## 5.1. categories
+
+Fields:
+- id
+- name
+- description
+- parent_category_id
+- active
+- created_at
+- updated_at
+
+Categories can be hierarchical.
+
+Examples:
+- Alcoholic beverages
+  - Wine
+  - Champagne
+  - Beer
+  - Spirits
+- Non-alcoholic beverages
+  - Juice
+  - Water
+  - Soda
+- Snacks
+- Other products
+
+## 5.2. products
+
+Fields:
+- id
+- sku
+- barcode
+- name
+- description
+- category_id
+- purchase_price
+- selling_price
+- unit
+- minimum_stock
+- active
+- version
+- created_at
+- updated_at
+
+Business rules:
+
+1. SKU must be unique.
+2. Barcode should be unique when provided.
+3. Purchase and selling prices cannot be negative.
+4. Inactive products cannot be used in new sales.
+5. Product price changes must be auditable.
+6. Existing sales must preserve the price applied at the time of sale.
+
+## 5.3. product_price_history
+
+Stores historical price changes.
+
+Fields:
+- id
+- product_id
+- previous_purchase_price
+- new_purchase_price
+- previous_selling_price
+- new_selling_price
+- changed_by
+- changed_at
+- reason
+
+The price history must not be overwritten.
+
+---
+
+# 6. Supplier and Purchasing Management
+
+## 6.1. suppliers
+
+Fields:
+- id
+- name
+- contact_person
+- phone
+- email
+- address
+- notes
+- active
+
+## 6.2. purchase_orders
+
+Fields:
+- id
+- order_number
+- supplier_id
+- order_date
+- expected_delivery_date
+- status
+- total_amount
+- notes
+- created_by
+- created_at
+
+Statuses:
+- DRAFT
+- CONFIRMED
+- PARTIALLY_RECEIVED
+- RECEIVED
+- CANCELLED
+
+## 6.3. purchase_order_items
+
+Fields:
+- id
+- purchase_order_id
+- product_id
+- ordered_quantity
+- received_quantity
+- unit_purchase_price
+- total_amount
+
+## 6.4. Goods reception
+
+Receiving merchandise must generate stock movements.
+
+The reception process must:
+1. Validate the purchase order.
+2. Record actual received quantities.
+3. Update the purchase order status.
+4. Generate corresponding stock movements.
+5. Record the responsible user.
+6. Create the relevant audit event.
+
+Partial deliveries must be supported.
+
+---
+
+# 7. Sales Management
+
+## 7.1. sales
+
+Stores sales transactions.
+
+Fields:
+- id
+- sale_number
+- operation_uuid
+- device_id
+- user_id
+- sale_date
+- subtotal
+- discount_amount
+- total_amount
+- status
+- notes
+- created_at
+- version
+
+Statuses:
+- COMPLETED
+- CANCELLED
+- PENDING_SYNC
+
+`PENDING_SYNC` is a client-side state. A transaction persisted centrally should use an appropriate server-side status.
+
+## 7.2. sale_items
+
+Fields:
+- id
+- sale_id
+- product_id
+- product_name_snapshot
+- quantity
+- unit_price
+- purchase_cost_snapshot
+- discount_amount
+- total_amount
+
+The product name, selling price and purchase cost must be stored as snapshots.
+
+This ensures historical reports remain correct when product information changes.
+
+## 7.3. Business rules
+
+1. A sale must contain at least one item.
+2. Quantities must be positive.
+3. The total must be calculated by the backend.
+4. Client-provided totals must never be trusted.
+5. Stock must be decremented after a sale is accepted.
+6. Sale creation and stock movements must occur within a database transaction.
+7. A completed sale cannot be edited directly.
+8. Sale cancellation must require authorization and a reason.
+9. Cancellation must generate compensating stock movements.
+10. A sale must be idempotent using `operation_uuid`.
+
+## 7.4. Sale cancellation
+
+A cancellation must:
+- Change the sale status to CANCELLED.
+- Create stock reversal movements.
+- Handle payment refunds or cash adjustments.
+- Record the cancellation reason.
+- Generate audit events.
+
+Original sale records must remain available.
+
+---
+
+# 8. Payment Management
+
+## 8.1. payments
+
+Fields:
+- id
+- sale_id
+- payment_method
+- amount
+- payment_date
+- reference
+- status
+- created_by
+
+Payment methods:
+- CASH
+- MOBILE_MONEY
+- BANK_CARD
+- BANK_TRANSFER
+- OTHER
+
+The system must support multiple payments for a single sale.
+
+Example:
+
+A sale of 100,000 Ar can be paid using:
+- 60,000 Ar in cash.
+- 40,000 Ar via Mobile Money.
+
+The total confirmed payment amount must match the sale amount before the sale is considered fully paid, unless a future credit-sale feature is explicitly enabled.
+
+---
+
+# 9. Stock Management
+
+## 9.1. stock_movements
+
+All stock changes must be recorded in this table.
+
+Fields:
+- id
+- operation_uuid
+- product_id
+- movement_type
+- quantity
+- quantity_before
+- quantity_after
+- reference_type
+- reference_id
+- reason
+- user_id
+- device_id
+- movement_date
+- created_at
+
+Movement types:
+- PURCHASE_RECEIPT
+- SALE
+- SALE_CANCELLATION
+- INVENTORY_ADJUSTMENT
+- DAMAGE
+- CUSTOMER_RETURN
+- MANUAL_ADJUSTMENT
+
+## 9.2. Stock calculation
+
+The theoretical stock must be derived from validated stock movements or maintained through a transactional stock balance table.
+
+For performance, a `stock_balances` table is recommended.
+
+Fields:
+- id
+- product_id
+- quantity
+- version
+- updated_at
+
+Every stock movement and stock balance update must occur within the same transaction.
+
+## 9.3. Negative stock
+
+The default business rule should prohibit negative stock.
+
+However, the system should support configurable behavior if the manager explicitly authorizes exceptional operations.
+
+Stock validation must happen on the server, not only on the client.
+
+---
+
+# 10. Inventory Management
+
+## 10.1. inventory_sessions
+
+Fields:
+- id
+- inventory_number
+- status
+- started_at
+- completed_at
+- created_by
+- validated_by
+- notes
+
+Statuses:
+- DRAFT
+- IN_PROGRESS
+- COMPLETED
+- CANCELLED
+
+## 10.2. inventory_items
+
+Fields:
+- id
+- inventory_session_id
+- product_id
+- theoretical_quantity
+- counted_quantity
+- difference
+- notes
+
+## 10.3. Inventory workflow
+
+1. Create an inventory session.
+2. Load the product list and theoretical quantities.
+3. Enter physical quantities.
+4. Calculate discrepancies.
+5. Review discrepancies.
+6. Validate the inventory.
+7. Generate stock adjustment movements.
+8. Record the validation in the audit log.
+
+The inventory validation must be atomic.
+
+The system must define how concurrent sales are handled during inventory counting. The recommended approach is to snapshot theoretical quantities at the start and reconcile against the latest stock state during validation.
+
+---
+
+# 11. Financial Management
+
+This module is responsible for tracking business expenses and financial performance.
+
+It must distinguish operational expenses, inventory purchases, employee remuneration, owner remuneration, partner distributions and cash movements.
+
+These categories must not be counted twice in financial reports.
+
+## 11.1. expense_categories
+
+Examples:
+- SALARIES
+- MANAGER_SALARY
+- ELECTRICITY
+- WATER
+- RENT
+- INTERNET
+- TRANSPORT
+- MAINTENANCE
+- BANK_FEES
+- EQUIPMENT
+- OTHER
+
+Fields:
+- id
+- name
+- description
+- expense_type
+- active
+
+Expense types:
+- FIXED
+- VARIABLE
+- EXCEPTIONAL
+
+## 11.2. expenses
+
+Fields:
+- id
+- expense_number
+- category_id
+- description
+- amount
+- expense_date
+- due_date
+- status
+- payment_method
+- payment_date
+- recurring_expense_id
+- notes
+- created_by
+- created_at
+
+Statuses:
+- PENDING
+- PARTIALLY_PAID
+- PAID
+- OVERDUE
+- CANCELLED
+
+## 11.3. Recurring expenses
+
+### recurring_expenses
+
+Fields:
+- id
+- category_id
+- description
+- amount
+- frequency
+- start_date
+- end_date
+- next_due_date
+- active
+- created_by
+
+Frequencies:
+- MONTHLY
+- QUARTERLY
+- YEARLY
+
+The system should automatically generate expense records when recurring expenses become due.
+
+Generation must be idempotent to prevent duplicate monthly expenses.
+
+Examples:
+- Monthly electricity.
+- Monthly rent.
+- Monthly internet subscription.
+- Monthly employee salary.
+
+Actual invoice amounts may differ from the recurring estimate. Therefore, the generated expense must remain editable before payment, with changes audited.
+
+## 11.4. Expense attachments
+
+### expense_attachments
+
+Fields:
+- id
+- expense_id
+- file_name
+- file_type
+- file_size
+- storage_path
+- uploaded_by
+- uploaded_at
+
+Attachments can include:
+- Electricity bills.
+- Rent receipts.
+- Purchase invoices.
+- Payment confirmations.
+
+Files must not be stored as large binary objects directly in MySQL. Store metadata in MySQL and files in protected object or filesystem storage.
+
+---
+
+# 12. Payroll and Remuneration
+
+## 12.1. salary_records
+
+Stores salary definitions and historical salary information.
+
+Fields:
+- id
+- employee_id
+- base_salary
+- effective_from
+- effective_until
+- active
+- created_by
+
+A salary change must create a new historical record rather than overwriting previous salary information.
+
+## 12.2. salary_payments
+
+Fields:
+- id
+- employee_id
+- salary_record_id
+- period_month
+- period_year
+- base_amount
+- bonuses
+- deductions
+- net_amount
+- payment_date
+- status
+- payment_method
+- notes
+- created_by
+
+Statuses:
+- PENDING
+- PAID
+- CANCELLED
+
+## 12.3. Manager remuneration
+
+The manager's salary must be recorded separately from employee salaries.
+
+The manager may also be a business partner.
+
+The system must distinguish:
+- Salary or remuneration for management work.
+- Capital withdrawals.
+- Profit distributions.
+
+These operations have different financial meanings and must be represented separately.
+
+## 12.4. Payroll rules
+
+1. Only authorized users can manage salary records.
+2. Salary payments must be auditable.
+3. A salary cannot be paid twice for the same employee and period without an explicit adjustment.
+4. Payment must generate a financial transaction.
+5. Historical salary information must be preserved.
+6. Salary information must not be visible to ordinary cashiers.
+
+Tax, social contributions and statutory payroll calculations are outside the initial scope unless specifically added to the requirements.
+
+---
+
+# 13. Cash Management
+
+## 13.1. cash_registers
+
+Represents the shop's cash register or financial account.
+
+Fields:
+- id
+- name
+- register_type
+- active
+
+Examples:
+- Main cash register.
+- Bank account.
+- Mobile Money account.
+
+## 13.2. cash_sessions
+
+Fields:
+- id
+- cash_register_id
+- opened_by
+- opening_balance
+- opened_at
+- closing_balance
+- expected_balance
+- difference
+- closed_by
+- closed_at
+- status
+
+Statuses:
+- OPEN
+- CLOSED
+
+## 13.3. financial_transactions
+
+Stores money movements.
+
+Fields:
+- id
+- operation_uuid
+- cash_register_id
+- transaction_type
+- amount
+- transaction_date
+- reference_type
+- reference_id
+- description
+- user_id
+- created_at
+
+Transaction types:
+- SALE_INCOME
+- EXPENSE_PAYMENT
+- SALARY_PAYMENT
+- CUSTOMER_REFUND
+- CASH_DEPOSIT
+- CASH_WITHDRAWAL
+- PARTNER_CONTRIBUTION
+- PARTNER_WITHDRAWAL
+- PROFIT_DISTRIBUTION
+- MANUAL_ADJUSTMENT
+
+## 13.4. Cash management rules
+
+1. Every payment must be linked to a financial transaction.
+2. Every expense payment must be linked to a financial transaction.
+3. Transactions must be associated with the appropriate register.
+4. Closed cash sessions must not be modified.
+5. Corrections must use compensating transactions.
+6. The system must support reconciliation between theoretical and actual cash balances.
+
+---
+
+# 14. Partnership and Profit Distribution
+
+This module is intended to manage the financial relationship between the business partners.
+
+The initial business agreement defines:
+- Two partners.
+- 50% investment by each partner.
+- 25% of distributable profit retained for reinvestment.
+- 75% distributed between partners.
+
+These percentages should be configurable rather than hardcoded.
+
+## 14.1. partners
+
+Fields:
+- id
+- name
+- contact_information
+- ownership_percentage
+- active
+
+## 14.2. partner_contributions
+
+Fields:
+- id
+- partner_id
+- amount
+- contribution_date
+- contribution_type
+- payment_method
+- reference
+- created_by
+
+Contribution types:
+- INITIAL_CAPITAL
+- ADDITIONAL_CAPITAL
+
+## 14.3. profit_distributions
+
+Fields:
+- id
+- period_start
+- period_end
+- net_distributable_profit
+- reinvestment_percentage
+- distribution_percentage
+- total_reinvestment
+- total_distribution
+- status
+- approved_by
+- approved_at
+
+## 14.4. profit_distribution_items
+
+Fields:
+- id
+- profit_distribution_id
+- partner_id
+- ownership_percentage
+- amount
+
+## 14.5. Profit distribution rules
+
+1. Profit distribution must be based on an approved financial period.
+2. The reinvestment percentage must be configurable.
+3. The partner distribution percentage must be configurable.
+4. The sum of both percentages must equal 100%.
+5. Partner shares must be calculated according to ownership percentages.
+6. Distribution must require manager/partner authorization.
+7. A distribution must generate corresponding financial transactions.
+8. Once approved and paid, historical distributions must remain immutable.
+
+Important: distributable profit must not be calculated as simply sales minus expenses.
+
+The system must account for cost of goods sold, operating expenses, and other relevant adjustments.
+
+Accounting and tax rules must be validated separately before using this module for official financial statements.
+
+---
+
+# 15. Dashboard and Reporting
+
+The dashboard must provide an aggregated view of the business.
+
+## 15.1. Sales indicators
+
+- Daily sales.
+- Weekly sales.
+- Monthly sales.
+- Total sales.
+- Average transaction value.
+- Best-selling products.
+- Sales by category.
+- Sales by payment method.
+
+## 15.2. Inventory indicators
+
+- Current stock.
+- Low-stock products.
+- Out-of-stock products.
+- Stock valuation.
+- Inventory discrepancies.
+- Stock movement history.
+
+## 15.3. Financial indicators
+
+- Revenue.
+- Cost of goods sold.
+- Gross margin.
+- Operating expenses.
+- Employee salaries.
+- Manager remuneration.
+- Total expenses.
+- Estimated operating result.
+- Cash balance.
+- Pending expenses.
+- Monthly financial trends.
+
+## 15.4. Reporting requirements
+
+Reports must support:
+- Date filtering.
+- Category filtering.
+- Product filtering.
+- Employee filtering where applicable.
+- Export to PDF and Excel.
+
+Financial reports must use consistent calculation definitions.
+
+The system must distinguish:
+- Sales revenue.
+- Cash received.
+- Gross profit.
+- Operating result.
+- Cash balance.
+
+These indicators must not be treated as interchangeable.
+
+---
+
+# 16. Offline Synchronization
+
+This is one of the most important architectural components.
+
+The application must continue to operate when Internet connectivity is unavailable.
+
+The backend must provide a robust synchronization mechanism for operations created locally by the Web, Android and iOS clients.
+
+## 16.1. Client-side architecture
+
+Each client must have a local database.
+
+| Client | Local database |
+|---|---|
+| Web | IndexedDB |
+| Android | SQLite |
+| iOS | SQLite |
+
+Local databases must store:
+- Products.
+- Categories.
+- Relevant stock information.
+- User session information.
+- Pending sales.
+- Pending inventory operations.
+- Pending stock movements.
+- Pending business audit events.
+- Synchronization status.
+
+## 16.2. Synchronization operation model
+
+Each offline operation must contain:
+
+```json
+{
+  "operationUuid": "UUID",
+  "operationType": "SALE_CREATE",
+  "entityType": "SALE",
+  "entityId": "UUID",
+  "deviceId": "UUID",
+  "userId": 12,
+  "clientTimestamp": "2026-12-22T08:00:00Z",
+  "payload": {},
+  "schemaVersion": 1
+}
+```
+
+The backend must use `operationUuid` as an idempotency key.
+
+The same operation must never be processed twice.
+
+## 16.3. sync_operations
+
+Stores received synchronization operations.
+
+Fields:
+- id
+- operation_uuid
+- device_id
+- user_id
+- operation_type
+- entity_type
+- entity_id
+- payload
+- status
+- error_message
+- client_timestamp
+- received_at
+- processed_at
+
+Statuses:
+- RECEIVED
+- PROCESSING
+- SUCCESS
+- FAILED
+- CONFLICT
+
+The server must retain enough information to diagnose failed operations and safely retry them.
+
+## 16.4. Synchronization API
+
+### POST /api/v1/sync/push
+
+Receives pending operations from a client.
+
+Request:
+
+```json
+{
+  "deviceId": "UUID",
+  "operations": [
+    {
+      "operationUuid": "UUID",
+      "operationType": "SALE_CREATE",
+      "clientTimestamp": "2026-12-22T08:00:00Z",
+      "payload": {}
+    }
+  ]
+}
+```
+
+Response:
+
+```json
+{
+  "results": [
+    {
+      "operationUuid": "UUID",
+      "status": "SUCCESS",
+      "serverEntityId": 1001
+    }
+  ]
+}
+```
+
+### GET /api/v1/sync/pull
+
+Retrieves server-side changes.
+
+Parameters:
+- `cursor`
+- `deviceId`
+- `limit`
+
+Response:
+
+```json
+{
+  "nextCursor": "opaque-cursor",
+  "hasMore": false,
+  "changes": []
+}
+```
+
+### GET /api/v1/sync/status
+
+Returns synchronization information for the authenticated device.
+
+## 16.5. Conflict resolution
+
+Different entities require different conflict policies.
+
+| Entity | Conflict policy |
+|---|---|
+| Product | Version-based conflict detection |
+| Product prices | Server validation and manager review |
+| Sales | Immutable after successful creation |
+| Stock movements | Append-only |
+| Inventory | Explicit reconciliation |
+| Expenses | Version-based conflict detection |
+| Salary payments | Immutable after payment |
+| Audit logs | Append-only |
+
+The backend must never silently overwrite a financial transaction.
+
+## 16.6. Multi-device offline considerations
+
+The application must support multiple devices.
+
+However, if multiple devices perform offline sales simultaneously, they may have different local stock information.
+
+The server must:
+- Validate stock when operations arrive.
+- Detect insufficient stock.
+- Return explicit conflict results.
+- Avoid duplicate sales.
+- Preserve all original operation records.
+- Allow authorized reconciliation.
+
+For the initial deployment, a single primary sales device is recommended.
+
+The offline architecture must also define a policy for local data encryption, device revocation and authentication expiration.
+
+A previously authenticated device may use a restricted offline session, but the server must still verify that the recorded user and device are authorized when synchronizing.
+
+---
+
+# 17. Audit and Logging
+
+Two separate logging mechanisms must be implemented.
+
+## 17.1. Technical logging
+
+Used for debugging and monitoring.
+
+Technology:
+- SLF4J.
+- Logback.
+
+Technical logs must include:
+- Timestamp.
+- Log level.
+- Logger.
+- Message.
+- Correlation ID.
+- Exception details where applicable.
+
+Sensitive information must never be logged.
+
+## 17.2. Business audit logging
+
+Stores significant business actions.
+
+### audit_logs
+
+Fields:
+- id
+- operation_uuid
+- user_id
+- device_id
+- action
+- entity_type
+- entity_id
+- old_value
+- new_value
+- description
+- client_timestamp
+- server_timestamp
+- ip_address
+- correlation_id
+
+Examples:
+
+| Action | Description |
+|---|---|
+| USER_LOGIN | User authenticated |
+| PRODUCT_CREATED | Product created |
+| PRODUCT_UPDATED | Product modified |
+| SALE_CREATED | Sale recorded |
+| SALE_CANCELLED | Sale cancelled |
+| INVENTORY_VALIDATED | Inventory validated |
+| EXPENSE_CREATED | Expense registered |
+| SALARY_PAID | Salary paid |
+| PROFIT_DISTRIBUTED | Profit distributed |
+| USER_DISABLED | User account disabled |
+
+Audit records must not be editable or deletable through normal business APIs.
+
+Audit logs must distinguish the time of the operation from the time it reached the server.
+
+For offline operations, the client timestamp is useful for business history, while the server timestamp is authoritative for receipt and processing.
+
+The authenticated user must be obtained from the server-side security context when an operation is processed. A client-supplied user ID must never be trusted as proof of identity.
+
+---
+
+# 18. Authentication and Security
+
+## 18.1. Authentication
+
+Use Spring Security with JWT authentication.
+
+Recommended approach:
+- Short-lived access tokens.
+- Rotating refresh tokens.
+- Refresh token revocation.
+- Secure password hashing using BCrypt or Argon2.
+- HTTPS required in production.
+
+For Web, refresh tokens should preferably be stored in secure, HttpOnly cookies with appropriate CSRF protection.
+
+For mobile, use secure platform storage.
+
+## 18.2. Authorization
+
+Use role-based access control with granular permissions.
+
+Every protected endpoint must validate the relevant permission.
+
+Example:
+
+```java
+@PreAuthorize("hasAuthority('SALE_CREATE')")
+@PostMapping
+public ResponseEntity<SaleResponse> createSale(
+        @Valid @RequestBody CreateSaleRequest request) {
+    // Business operation
+}
+```
+
+## 18.3. Security requirements
+
+- Passwords must never be stored in plain text.
+- API requests must use HTTPS.
+- Authentication attempts must be rate-limited.
+- Sensitive financial information must be protected.
+- Users must not access unauthorized resources.
+- File uploads must be validated.
+- Audit records must not expose passwords or tokens.
+- Device registration and revocation must be supported.
+- Database credentials must be stored outside source control.
+
+---
+
+# 19. REST API Design
+
+## 19.1. General conventions
+
+Base URL:
+
+`/api/v1`
+
+All endpoints must:
+- Use JSON.
+- Use appropriate HTTP status codes.
+- Validate incoming requests.
+- Return standardized responses.
+- Support pagination where applicable.
+- Enforce authorization.
+
+## 19.2. API endpoint catalogue
+
+### Authentication
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /auth/login | Authenticate |
+| POST | /auth/refresh | Refresh token |
+| POST | /auth/logout | Revoke session |
+| GET | /auth/me | Current user |
+
+### Users
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /users | List users |
+| POST | /users | Create user |
+| GET | /users/{id} | Get user |
+| PUT | /users/{id} | Update user |
+| PATCH | /users/{id}/status | Activate/deactivate |
+| PUT | /users/{id}/roles | Update roles |
+
+### Employees
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /employees | List employees |
+| POST | /employees | Create employee |
+| GET | /employees/{id} | Employee details |
+| PUT | /employees/{id} | Update employee |
+| GET | /employees/{id}/salaries | Salary history |
+
+### Products
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /products | List products |
+| POST | /products | Create product |
+| GET | /products/{id} | Product details |
+| PUT | /products/{id} | Update product |
+| PATCH | /products/{id}/status | Activate/deactivate |
+| GET | /products/{id}/price-history | Price history |
+
+### Categories
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /categories | List categories |
+| POST | /categories | Create category |
+| PUT | /categories/{id} | Update category |
+| DELETE | /categories/{id} | Delete unused category |
+
+### Sales
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /sales | Search sales |
+| POST | /sales | Create sale |
+| GET | /sales/{id} | Sale details |
+| POST | /sales/{id}/cancel | Cancel sale |
+| GET | /sales/{id}/payments | Sale payments |
+
+### Payments
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /payments | Record payment |
+| GET | /payments | Search payments |
+| GET | /payments/{id} | Payment details |
+
+### Stock
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /stock | Current stock |
+| GET | /stock/{productId} | Product stock |
+| GET | /stock/movements | Movement history |
+| POST | /stock/adjustments | Manual adjustment |
+| GET | /stock/alerts | Low-stock alerts |
+
+### Inventory
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /inventories | List inventory sessions |
+| POST | /inventories | Create session |
+| GET | /inventories/{id} | Session details |
+| POST | /inventories/{id}/items | Record counted quantities |
+| POST | /inventories/{id}/validate | Validate inventory |
+| POST | /inventories/{id}/cancel | Cancel inventory |
+
+### Suppliers and purchases
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /suppliers | List suppliers |
+| POST | /suppliers | Create supplier |
+| PUT | /suppliers/{id} | Update supplier |
+| GET | /purchases | List purchase orders |
+| POST | /purchases | Create purchase order |
+| GET | /purchases/{id} | Purchase details |
+| POST | /purchases/{id}/receive | Receive merchandise |
+
+### Expenses
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /expenses | Search expenses |
+| POST | /expenses | Create expense |
+| GET | /expenses/{id} | Expense details |
+| PUT | /expenses/{id} | Update expense |
+| POST | /expenses/{id}/pay | Pay expense |
+| POST | /expenses/{id}/cancel | Cancel expense |
+| GET | /expense-categories | List categories |
+
+### Recurring expenses
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /recurring-expenses | List recurring expenses |
+| POST | /recurring-expenses | Create recurring expense |
+| PUT | /recurring-expenses/{id} | Update recurring expense |
+| PATCH | /recurring-expenses/{id}/status | Activate/deactivate |
+
+### Payroll
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /payroll | Payroll history |
+| POST | /payroll | Create salary payment |
+| GET | /payroll/{id} | Salary details |
+| POST | /payroll/{id}/pay | Confirm payment |
+| GET | /payroll/summary | Payroll summary |
+
+### Cash management
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /cash-registers | List registers |
+| POST | /cash-registers | Create register |
+| POST | /cash-sessions/open | Open cash session |
+| POST | /cash-sessions/{id}/close | Close session |
+| GET | /cash-sessions | Session history |
+| GET | /cash/transactions | Financial transactions |
+
+### Partnership
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /partners | List partners |
+| POST | /partners | Create partner |
+| POST | /partners/{id}/contributions | Register contribution |
+| GET | /profit-distributions | Distribution history |
+| POST | /profit-distributions | Prepare distribution |
+| POST | /profit-distributions/{id}/approve | Approve distribution |
+| POST | /profit-distributions/{id}/pay | Execute distribution |
+
+### Dashboard
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /dashboard/overview | Business overview |
+| GET | /dashboard/sales | Sales indicators |
+| GET | /dashboard/stock | Stock indicators |
+| GET | /dashboard/finance | Financial indicators |
+| GET | /dashboard/expenses | Expense indicators |
+
+### Audit
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /audit-logs | Search audit logs |
+| GET | /audit-logs/{id} | Audit details |
+
+### Synchronization
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /sync/push | Submit offline operations |
+| GET | /sync/pull | Retrieve server changes |
+| GET | /sync/status | Synchronization status |
+| POST | /devices/register | Register device |
+| POST | /devices/{id}/revoke | Revoke device |
+
+---
+
+# 20. Standard API Responses
+
+Successful responses should use a consistent structure.
+
+Example:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": 1001,
+    "saleNumber": "SALE-2026-0001",
+    "totalAmount": 73000
+  },
+  "timestamp": "2026-12-22T08:30:00Z"
+}
+```
+
+Error response:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "INSUFFICIENT_STOCK",
+    "message": "Insufficient stock for the requested product.",
+    "details": {
+      "productId": 12,
+      "availableQuantity": 2,
+      "requestedQuantity": 5
+    }
+  },
+  "timestamp": "2026-12-22T08:30:00Z"
+}
+```
+
+Standard HTTP status codes:
+- 200: Success.
+- 201: Resource created.
+- 204: Success without response body.
+- 400: Invalid request.
+- 401: Authentication required.
+- 403: Insufficient permissions.
+- 404: Resource not found.
+- 409: Business conflict.
+- 422: Business validation failure.
+- 500: Internal server error.
+
+---
+
+# 21. Business Transactions and Data Integrity
+
+All important business operations must be transactional.
+
+Examples:
+
+### Sale creation
+
+A sale transaction must include:
+1. Sale validation.
+2. Stock validation.
+3. Sale persistence.
+4. Sale item persistence.
+5. Payment persistence.
+6. Stock movement creation.
+7. Stock balance update.
+8. Audit event creation.
+
+If any critical operation fails, the transaction must roll back.
+
+### Expense payment
+
+Must include:
+1. Expense validation.
+2. Payment status update.
+3. Financial transaction creation.
+4. Cash register update.
+5. Audit event creation.
+
+### Inventory validation
+
+Must include:
+1. Inventory status validation.
+2. Discrepancy calculation.
+3. Stock movement creation.
+4. Stock balance updates.
+5. Inventory status update.
+6. Audit event creation.
+
+The system should use `@Transactional` at the service layer.
+
+For concurrent stock operations, use optimistic locking or appropriate database-level locking.
+
+---
+
+# 22. Performance and Scalability
+
+Initial target:
+- Small retail business.
+- One or several active users.
+- One primary sales location.
+- Moderate transaction volume.
+
+Requirements:
+- Pagination for large collections.
+- Database indexes on frequently queried fields.
+- Efficient dashboard queries.
+- Avoid N+1 query problems.
+- Use database transactions appropriately.
+- Keep API response payloads small.
+- Avoid synchronous processing of large attachments.
+- Support multiple devices.
+- Maintain acceptable performance on limited Internet connections.
+
+Recommended indexes:
+- `products.sku`
+- `products.barcode`
+- `sales.sale_date`
+- `sales.user_id`
+- `stock_movements.product_id`
+- `stock_movements.movement_date`
+- `expenses.expense_date`
+- `audit_logs.user_id`
+- `audit_logs.server_timestamp`
+- `sync_operations.operation_uuid`
+- `sync_operations.device_id`
+
+---
+
+# 23. Backup and Recovery
+
+The database must be backed up regularly.
+
+Requirements:
+- Daily automated MySQL backup.
+- Retention policy.
+- Off-site backup storage.
+- Backup encryption.
+- Periodic restore testing.
+- Documented disaster recovery procedure.
+
+The system must also back up attachment storage.
+
+Offline clients are not substitutes for centralized backups.
+
+---
+
+# 24. Testing Strategy
+
+## 24.1. Unit tests
+
+Test business rules independently.
+
+Examples:
+- Sale total calculation.
+- Stock validation.
+- Expense calculations.
+- Payroll calculations.
+- Profit distribution.
+- Permission validation.
+
+## 24.2. Integration tests
+
+Test interactions between:
+- Services and repositories.
+- MySQL and JPA.
+- Authentication and authorization.
+- Sales and stock.
+- Expenses and cash management.
+- Synchronization and audit.
+
+Use Testcontainers with MySQL.
+
+## 24.3. Synchronization tests
+
+Mandatory scenarios:
+1. Sale created offline and synchronized successfully.
+2. Same operation synchronized twice.
+3. Internet connection interrupted during synchronization.
+4. Two devices modify the same product.
+5. Two devices sell the same remaining stock.
+6. User revoked before synchronization.
+7. Invalid operation received from client.
+8. Partial synchronization failure.
+9. Application restarted with pending operations.
+10. Server restart during synchronization.
+
+## 24.4. Financial tests
+
+Mandatory scenarios:
+- Partial expense payment.
+- Full expense payment.
+- Salary payment.
+- Manager remuneration.
+- Cash reconciliation.
+- Partner capital contribution.
+- Profit distribution.
+- Sale cancellation and refund.
+
+---
+
+# 25. Deployment
+
+The backend must support Docker-based deployment.
+
+Initial deployment components:
+
+```text
+Production Environment
+│
+├── Reverse Proxy
+│   └── HTTPS
+│
+├── Spring Boot Application
+│
+├── MySQL Database
+│
+├── Attachment Storage
+│
+└── Backup Service
+```
+
+Production configuration must be separated from development configuration.
+
+Environment variables must be used for:
+- Database connection.
+- Database credentials.
+- JWT secret.
+- Attachment storage.
+- CORS configuration.
+- Business timezone.
+
+The backend must expose health endpoints through Spring Boot Actuator.
+
+---
+
+# 26. Non-Functional Requirements
+
+| Requirement | Description |
+|---|---|
+| Security | Role-based authorization and secure authentication |
+| Availability | Backend accessible whenever network and hosting are available |
+| Offline support | Client operations persist locally |
+| Consistency | Financial and stock operations are transactional |
+| Auditability | Significant operations are traceable |
+| Maintainability | Modular architecture |
+| Scalability | Support additional devices and stores |
+| Reliability | Idempotent synchronization |
+| Data integrity | No silent overwriting of financial records |
+| Portability | Docker-based deployment |
+| Localization | Malagasy Ariary (MGA), configurable timezone |
+| Extensibility | Additional modules can be introduced |
+
+---
+
+# 27. Development Priorities
+
+The implementation should follow incremental development phases.
+
+## Phase 1 — Foundation
+- Spring Boot project initialization.
+- MySQL configuration.
+- Flyway migrations.
+- Security configuration.
+- Authentication.
+- User management.
+- Roles and permissions.
+- Audit infrastructure.
+
+## Phase 2 — Product and Inventory
+- Categories.
+- Products.
+- Product price history.
+- Suppliers.
+- Purchase orders.
+- Stock movements.
+- Stock balances.
+- Inventory sessions.
+
+## Phase 3 — Sales
+- Sales.
+- Sale items.
+- Payments.
+- Sale cancellation.
+- Cash register integration.
+
+## Phase 4 — Financial Management
+- Expense categories.
+- Expenses.
+- Recurring expenses.
+- Employee management.
+- Payroll.
+- Manager remuneration.
+- Cash management.
+
+## Phase 5 — Partnership and Reporting
+- Partner management.
+- Capital contributions.
+- Profit distributions.
+- Financial reports.
+- Dashboard aggregation.
+
+## Phase 6 — Offline Synchronization
+- Device registration.
+- Synchronization operations.
+- Push synchronization.
+- Pull synchronization.
+- Conflict detection.
+- Idempotency.
+- Synchronization monitoring.
+
+Offline support should be designed into the domain models from Phase 1, even if the complete synchronization engine is implemented later.
+
+## Phase 7 — Production Readiness
+- Integration testing.
+- Security testing.
+- Performance testing.
+- Backup automation.
+- Monitoring.
+- Deployment documentation.
+
+---
+
+# 28. Acceptance Criteria
+
+The backend will be considered functionally complete when:
+
+1. Users can authenticate securely.
+2. Permissions are enforced by the backend.
+3. Products and categories can be managed.
+4. Sales can be created and cancelled with proper authorization.
+5. Stock is updated automatically after sales.
+6. All stock movements are traceable.
+7. Inventory sessions can be created and validated.
+8. Suppliers and purchase orders can be managed.
+9. Expenses can be registered and paid.
+10. Recurring expenses can be generated.
+11. Employee and manager salaries can be tracked.
+12. Cash movements can be reconciled.
+13. Partner contributions and profit distributions can be managed.
+14. Financial dashboards return consistent indicators.
+15. Business operations generate audit events.
+16. Offline operations can be synchronized.
+17. Duplicate synchronization requests do not create duplicate transactions.
+18. Conflicts are detected and reported.
+19. Data can be backed up and restored.
+20. Web, Android and iOS clients can use the same backend API.
+
+---
+
+# 29. Architectural Decisions Summary
+
+| Decision | Selected approach |
+|---|---|
+| Architecture | Modular Monolith |
+| Backend | Java 21 + Spring Boot |
+| Database | MySQL |
+| Persistence | Spring Data JPA |
+| Database migrations | Flyway |
+| API | REST / JSON |
+| Authentication | Spring Security + JWT |
+| Authorization | RBAC |
+| Audit | Dedicated business audit module |
+| Synchronization | UUID-based idempotent synchronization |
+| Stock management | Stock movements + stock balances |
+| Financial management | Expenses + payroll + cash transactions |
+| Deployment | Docker |
+| API documentation | OpenAPI / Swagger |
+
+**Final architectural principle:**
+
+The backend must be the central authority for all validated business operations and financial records.
+
+Client applications may create and temporarily store operations offline, but the backend is responsible for validating, processing, consolidating and permanently recording them in MySQL.
+
+This architecture must remain compatible with future requirements such as multiple shops, additional employees, more devices and expanded financial management.

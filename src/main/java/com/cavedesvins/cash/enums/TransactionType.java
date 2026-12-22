@@ -1,0 +1,14 @@
+package com.cavedesvins.cash.enums;
+
+public enum TransactionType {
+    SALE_INCOME,
+    EXPENSE_PAYMENT,
+    SALARY_PAYMENT,
+    CUSTOMER_REFUND,
+    CASH_DEPOSIT,
+    CASH_WITHDRAWAL,
+    PARTNER_CONTRIBUTION,
+    PARTNER_WITHDRAWAL,
+    PROFIT_DISTRIBUTION,
+    MANUAL_ADJUSTMENT
+}
