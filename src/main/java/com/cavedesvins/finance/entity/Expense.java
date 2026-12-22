@@ -55,4 +55,7 @@ public class Expense extends AuditableEntity {
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
+
+    @Column(name = "attachment_url", length = 1000)
+    private String attachmentUrl;
 }

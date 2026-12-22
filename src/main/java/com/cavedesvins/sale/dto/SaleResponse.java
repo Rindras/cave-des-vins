@@ -20,5 +20,7 @@ public record SaleResponse(
         String cancellationReason,
         String notes,
         LocalDateTime createdAt,
-        List<SaleItemResponse> items
+        List<SaleItemResponse> items,
+        BigDecimal paidAmount,
+        BigDecimal remainingBalance
 ) {}

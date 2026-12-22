@@ -46,6 +46,14 @@ public class ExpenseController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(expenseService.create(request)));
     }
 
+    @PutMapping("/expenses/{id}")
+    @PreAuthorize("hasAuthority('EXPENSE_CREATE')")
+    @Operation(summary = "Edit a pending expense")
+    public ResponseEntity<ApiResponse<ExpenseResponse>> update(@PathVariable Long id,
+                                                               @Valid @RequestBody UpdateExpenseRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(expenseService.update(id, request)));
+    }
+
     @PostMapping("/expenses/{id}/pay")
     @PreAuthorize("hasAuthority('EXPENSE_CREATE')")
     @Operation(summary = "Pay expense")
@@ -84,6 +92,14 @@ public class ExpenseController {
     @PreAuthorize("hasAuthority('EXPENSE_CREATE')")
     public ResponseEntity<ApiResponse<RecurringExpenseResponse>> createRecurring(@Valid @RequestBody CreateRecurringExpenseRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(recurringExpenseService.create(request)));
+    }
+
+    @PutMapping("/recurring-expenses/{id}")
+    @PreAuthorize("hasAuthority('EXPENSE_CREATE')")
+    @Operation(summary = "Edit a recurring expense")
+    public ResponseEntity<ApiResponse<RecurringExpenseResponse>> updateRecurring(@PathVariable Long id,
+                                                                                 @Valid @RequestBody UpdateRecurringExpenseRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(recurringExpenseService.update(id, request)));
     }
 
     @PatchMapping("/recurring-expenses/{id}/status")

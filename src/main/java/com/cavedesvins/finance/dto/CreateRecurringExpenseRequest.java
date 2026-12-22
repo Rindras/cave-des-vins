@@ -13,5 +13,6 @@ public record CreateRecurringExpenseRequest(
         @NotNull @DecimalMin("0.01") BigDecimal amount,
         @NotNull RecurrenceFrequency frequency,
         @NotNull LocalDate startDate,
-        LocalDate endDate
+        LocalDate endDate,
+        String attachmentUrl
 ) {}

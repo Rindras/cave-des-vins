@@ -9,6 +9,7 @@ public interface ExpenseService {
     PageResponse<ExpenseResponse> findAll(int page, int size);
     ExpenseResponse findById(Long id);
     ExpenseResponse create(CreateExpenseRequest request);
+    ExpenseResponse update(Long id, UpdateExpenseRequest request);
     ExpenseResponse pay(Long id, PayExpenseRequest request);
     ExpenseResponse cancel(Long id);
     List<ExpenseCategoryResponse> findAllCategories();

@@ -1,5 +1,7 @@
 package com.cavedesvins.payment.service.impl;
 
+import com.cavedesvins.audit.enums.AuditAction;
+import com.cavedesvins.audit.service.AuditService;
 import com.cavedesvins.cash.enums.TransactionType;
 import com.cavedesvins.cash.service.CashService;
 import com.cavedesvins.common.exception.ResourceNotFoundException;
@@ -27,6 +29,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final CashService cashService;
+    private final AuditService auditService;
 
     @Override
     public PageResponse<PaymentResponse> findAll(int page, int size) {
@@ -66,6 +69,9 @@ public class PaymentServiceImpl implements PaymentService {
                     request.amount(), "PAYMENT", saved.getId(),
                     "Sale payment", saved.getCreatedBy());
         }
+        auditService.log(AuditAction.PAYMENT_RECORDED, "Payment", saved.getId(),
+                "Payment of " + saved.getAmount() + " recorded for sale #" + saved.getSaleId(),
+                saved.getCreatedBy());
         return toResponse(saved);
     }
 

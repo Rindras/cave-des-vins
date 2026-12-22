@@ -14,5 +14,6 @@ public record CreateExpenseRequest(
         @NotNull LocalDate expenseDate,
         LocalDate dueDate,
         Long recurringExpenseId,
-        String notes
+        String notes,
+        String attachmentUrl
 ) {}

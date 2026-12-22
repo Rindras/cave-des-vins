@@ -69,7 +69,8 @@ public class CashServiceImpl implements CashService {
         if (session.getStatus() == CashSessionStatus.CLOSED) {
             throw new BusinessException("SESSION_ALREADY_CLOSED", "Session is already closed", HttpStatus.CONFLICT);
         }
-        BigDecimal expected = transactionRepository.sumByCashRegisterId(session.getCashRegisterId())
+        BigDecimal expected = transactionRepository.sumByCashRegisterIdSince(
+                session.getCashRegisterId(), session.getOpenedAt())
                 .add(session.getOpeningBalance());
         BigDecimal diff = request.closingBalance().subtract(expected);
         session.setClosingBalance(request.closingBalance());

@@ -9,11 +9,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Repository
 public interface FinancialTransactionRepository extends JpaRepository<FinancialTransaction, Long> {
     Page<FinancialTransaction> findByCashRegisterId(Long registerId, Pageable pageable);
 
-    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM FinancialTransaction t WHERE t.cashRegisterId = :registerId")
-    BigDecimal sumByCashRegisterId(Long registerId);
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM FinancialTransaction t WHERE t.cashRegisterId = :registerId AND t.transactionDate >= :since")
+    BigDecimal sumByCashRegisterIdSince(Long registerId, LocalDateTime since);
 }

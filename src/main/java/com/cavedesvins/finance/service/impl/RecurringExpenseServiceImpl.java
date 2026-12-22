@@ -7,6 +7,7 @@ import com.cavedesvins.common.util.NumberGenerator;
 import com.cavedesvins.common.util.SecurityUtils;
 import com.cavedesvins.finance.dto.CreateRecurringExpenseRequest;
 import com.cavedesvins.finance.dto.RecurringExpenseResponse;
+import com.cavedesvins.finance.dto.UpdateRecurringExpenseRequest;
 import com.cavedesvins.finance.entity.Expense;
 import com.cavedesvins.finance.entity.RecurringExpense;
 import com.cavedesvins.finance.enums.RecurrenceFrequency;
@@ -58,8 +59,20 @@ public class RecurringExpenseServiceImpl implements RecurringExpenseService {
                 .startDate(request.startDate())
                 .endDate(request.endDate())
                 .nextDueDate(request.startDate())
+                .attachmentUrl(request.attachmentUrl())
                 .createdBy(SecurityUtils.getCurrentUserId())
                 .build();
+        return toResponse(recurringExpenseRepository.save(re));
+    }
+
+    @Override
+    @Transactional
+    public RecurringExpenseResponse update(Long id, UpdateRecurringExpenseRequest request) {
+        RecurringExpense re = findById0(id);
+        if (request.description() != null) re.setDescription(request.description());
+        if (request.amount() != null) re.setAmount(request.amount());
+        if (request.endDate() != null) re.setEndDate(request.endDate());
+        if (request.attachmentUrl() != null) re.setAttachmentUrl(request.attachmentUrl());
         return toResponse(recurringExpenseRepository.save(re));
     }
 
@@ -78,6 +91,12 @@ public class RecurringExpenseServiceImpl implements RecurringExpenseService {
         List<RecurringExpense> due = recurringExpenseRepository
                 .findByActiveTrueAndNextDueDateLessThanEqual(LocalDate.now());
         for (RecurringExpense re : due) {
+            if (re.getEndDate() != null && re.getNextDueDate().isAfter(re.getEndDate())) {
+                re.setActive(false);
+                recurringExpenseRepository.save(re);
+                log.info("Deactivated expired recurring expense id={}", re.getId());
+                continue;
+            }
             Expense expense = Expense.builder()
                     .expenseNumber(NumberGenerator.generateExpenseNumber())
                     .categoryId(re.getCategoryId())
@@ -87,7 +106,11 @@ public class RecurringExpenseServiceImpl implements RecurringExpenseService {
                     .recurringExpenseId(re.getId())
                     .build();
             expenseRepository.save(expense);
-            re.setNextDueDate(computeNextDue(re.getNextDueDate(), re.getFrequency()));
+            LocalDate next = computeNextDue(re.getNextDueDate(), re.getFrequency());
+            if (re.getEndDate() != null && next.isAfter(re.getEndDate())) {
+                re.setActive(false);
+            }
+            re.setNextDueDate(next);
             recurringExpenseRepository.save(re);
             log.info("Generated recurring expense for id={}", re.getId());
         }
@@ -109,6 +132,6 @@ public class RecurringExpenseServiceImpl implements RecurringExpenseService {
     private RecurringExpenseResponse toResponse(RecurringExpense re) {
         return new RecurringExpenseResponse(re.getId(), re.getCategoryId(), re.getDescription(),
                 re.getAmount(), re.getFrequency(), re.getStartDate(), re.getEndDate(),
-                re.getNextDueDate(), re.isActive());
+                re.getNextDueDate(), re.isActive(), re.getAttachmentUrl());
     }
 }

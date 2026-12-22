@@ -65,11 +65,30 @@ public class ExpenseServiceImpl implements ExpenseService {
                 .dueDate(request.dueDate())
                 .recurringExpenseId(request.recurringExpenseId())
                 .notes(request.notes())
+                .attachmentUrl(request.attachmentUrl())
                 .build();
         Expense saved = expenseRepository.save(expense);
         auditService.log(AuditAction.EXPENSE_CREATED, "Expense", saved.getId(),
                 "Expense created: " + saved.getExpenseNumber(), SecurityUtils.getCurrentUserId());
         return toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public ExpenseResponse update(Long id, UpdateExpenseRequest request) {
+        Expense expense = findExpenseById(id);
+        if (expense.getStatus() != ExpenseStatus.PENDING) {
+            throw new BusinessException("INVALID_STATUS",
+                    "Only PENDING expenses can be edited", HttpStatus.CONFLICT);
+        }
+        if (request.categoryId() != null) expense.setCategoryId(request.categoryId());
+        if (request.description() != null) expense.setDescription(request.description());
+        if (request.amount() != null) expense.setAmount(request.amount());
+        if (request.expenseDate() != null) expense.setExpenseDate(request.expenseDate());
+        if (request.dueDate() != null) expense.setDueDate(request.dueDate());
+        if (request.notes() != null) expense.setNotes(request.notes());
+        if (request.attachmentUrl() != null) expense.setAttachmentUrl(request.attachmentUrl());
+        return toResponse(expenseRepository.save(expense));
     }
 
     @Override
@@ -126,7 +145,8 @@ public class ExpenseServiceImpl implements ExpenseService {
     private ExpenseResponse toResponse(Expense e) {
         return new ExpenseResponse(e.getId(), e.getExpenseNumber(), e.getCategoryId(),
                 e.getDescription(), e.getAmount(), e.getExpenseDate(), e.getDueDate(),
-                e.getStatus(), e.getPaymentMethod(), e.getPaymentDate(), e.getNotes(), e.getCreatedAt());
+                e.getStatus(), e.getPaymentMethod(), e.getPaymentDate(), e.getNotes(),
+                e.getAttachmentUrl(), e.getCreatedAt());
     }
 
     private ExpenseCategoryResponse toCategoryResponse(ExpenseCategory c) {

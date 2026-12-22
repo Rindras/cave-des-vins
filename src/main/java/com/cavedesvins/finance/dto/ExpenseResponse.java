@@ -19,5 +19,6 @@ public record ExpenseResponse(
         PaymentMethod paymentMethod,
         LocalDateTime paymentDate,
         String notes,
+        String attachmentUrl,
         LocalDateTime createdAt
 ) {}

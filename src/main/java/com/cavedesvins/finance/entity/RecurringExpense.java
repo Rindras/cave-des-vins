@@ -36,6 +36,9 @@ public class RecurringExpense extends BaseEntity {
     @Column(name = "end_date")
     private LocalDate endDate;
 
+    @Column(name = "attachment_url", length = 1000)
+    private String attachmentUrl;
+
     @Column(name = "next_due_date")
     private LocalDate nextDueDate;
 

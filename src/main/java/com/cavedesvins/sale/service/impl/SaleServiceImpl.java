@@ -15,6 +15,7 @@ import com.cavedesvins.sale.dto.*;
 import com.cavedesvins.sale.entity.Sale;
 import com.cavedesvins.sale.entity.SaleItem;
 import com.cavedesvins.sale.enums.SaleStatus;
+import com.cavedesvins.payment.repository.PaymentRepository;
 import com.cavedesvins.sale.repository.SaleRepository;
 import com.cavedesvins.sale.service.SaleService;
 import com.cavedesvins.stock.service.StockService;
@@ -37,6 +38,7 @@ public class SaleServiceImpl implements SaleService {
     private final ProductService productService;
     private final StockService stockService;
     private final AuditService auditService;
+    private final PaymentRepository paymentRepository;
 
     @Override
     public PageResponse<SaleResponse> findAll(int page, int size) {
@@ -148,9 +150,11 @@ public class SaleServiceImpl implements SaleService {
                         canSeeCosts ? i.getPurchaseCostSnapshot() : null,
                         i.getDiscountAmount(), i.getTotalAmount()))
                 .collect(Collectors.toList());
+        BigDecimal paid = paymentRepository.sumConfirmedAmountBySaleId(s.getId());
+        BigDecimal remaining = s.getTotalAmount().subtract(paid).max(BigDecimal.ZERO);
         return new SaleResponse(s.getId(), s.getSaleNumber(), s.getOperationUuid(), s.getDeviceId(),
                 s.getUserId(), s.getSaleDate(), s.getSubtotal(), s.getDiscountAmount(),
                 s.getTotalAmount(), s.getStatus(), s.getCancellationReason(), s.getNotes(),
-                s.getCreatedAt(), items);
+                s.getCreatedAt(), items, paid, remaining);
     }
 }

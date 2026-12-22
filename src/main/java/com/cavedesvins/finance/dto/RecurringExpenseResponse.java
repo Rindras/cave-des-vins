@@ -14,5 +14,6 @@ public record RecurringExpenseResponse(
         LocalDate startDate,
         LocalDate endDate,
         LocalDate nextDueDate,
-        boolean active
+        boolean active,
+        String attachmentUrl
 ) {}

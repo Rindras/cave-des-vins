@@ -1,6 +1,5 @@
 package com.cavedesvins.product.service.impl;
 
-import com.cavedesvins.common.exception.BusinessException;
 import com.cavedesvins.common.exception.ConflictException;
 import com.cavedesvins.common.exception.ResourceNotFoundException;
 import com.cavedesvins.common.pagination.PageParams;
@@ -13,10 +12,10 @@ import com.cavedesvins.product.repository.ProductPriceHistoryRepository;
 import com.cavedesvins.product.repository.ProductRepository;
 import com.cavedesvins.product.service.ProductService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
