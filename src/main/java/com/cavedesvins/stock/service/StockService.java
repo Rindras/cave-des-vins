@@ -18,5 +18,5 @@ public interface StockService {
     void recordPurchaseReceipt(Long productId, BigDecimal quantity, Long purchaseOrderId, Long userId);
     void recordSaleDeduction(Long productId, BigDecimal quantity, Long saleId, Long userId);
     void recordSaleCancellation(Long productId, BigDecimal quantity, Long saleId, Long userId);
-    void recordInventoryAdjustment(Long productId, BigDecimal newQuantity, Long sessionId, Long userId);
+    void recordInventoryAdjustment(Long productId, BigDecimal delta, Long sessionId, Long userId);
 }

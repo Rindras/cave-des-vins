@@ -115,7 +115,7 @@ public class InventoryServiceImpl implements InventoryService {
             if (item.getCountedQuantity() != null
                     && item.getCountedQuantity().compareTo(item.getTheoreticalQuantity()) != 0) {
                 stockService.recordInventoryAdjustment(item.getProductId(),
-                        item.getCountedQuantity(), id, userId);
+                        item.getDifference(), id, userId);
             }
         }
 

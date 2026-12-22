@@ -108,14 +108,14 @@ public class StockServiceImpl implements StockService {
 
     @Override
     @Transactional
-    public void recordInventoryAdjustment(Long productId, BigDecimal newQuantity, Long sessionId, Long userId) {
+    public void recordInventoryAdjustment(Long productId, BigDecimal delta, Long sessionId, Long userId) {
         StockBalance balance = lockBalance(productId);
         BigDecimal before = balance.getQuantity();
-        BigDecimal diff = newQuantity.subtract(before);
-        balance.setQuantity(newQuantity);
+        BigDecimal after = before.add(delta);
+        balance.setQuantity(after);
         balance.setUpdatedAt(LocalDateTime.now());
         stockBalanceRepository.save(balance);
-        saveMovement(productId, MovementType.INVENTORY_ADJUSTMENT, diff, before, newQuantity,
+        saveMovement(productId, MovementType.INVENTORY_ADJUSTMENT, delta, before, after,
                 ReferenceType.INVENTORY_SESSION, sessionId, "Inventory validation", userId);
     }
 
