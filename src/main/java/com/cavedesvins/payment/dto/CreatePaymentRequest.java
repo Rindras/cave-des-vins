@@ -12,6 +12,5 @@ public record CreatePaymentRequest(
         @NotNull PaymentMethod paymentMethod,
         @NotNull @DecimalMin("0.01") BigDecimal amount,
         LocalDateTime paymentDate,
-        String reference,
-        Long cashRegisterId
+        String reference
 ) {}

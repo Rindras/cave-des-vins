@@ -61,8 +61,8 @@ public class PaymentServiceImpl implements PaymentService {
                 .createdBy(SecurityUtils.getCurrentUserId())
                 .build();
         Payment saved = paymentRepository.save(payment);
-        if (request.cashRegisterId() != null && request.paymentMethod() == PaymentMethod.CASH) {
-            cashService.recordTransaction(request.cashRegisterId(), TransactionType.SALE_INCOME,
+        if (request.paymentMethod() == PaymentMethod.CASH) {
+            cashService.recordTransaction(TransactionType.SALE_INCOME,
                     request.amount(), "PAYMENT", saved.getId(),
                     "Sale payment", saved.getCreatedBy());
         }

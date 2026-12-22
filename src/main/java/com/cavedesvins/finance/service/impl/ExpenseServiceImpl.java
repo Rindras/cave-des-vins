@@ -83,8 +83,8 @@ public class ExpenseServiceImpl implements ExpenseService {
         expense.setPaymentMethod(request.paymentMethod());
         expense.setPaymentDate(request.paymentDate() != null ? request.paymentDate() : LocalDateTime.now());
         Expense saved = expenseRepository.save(expense);
-        if (request.cashRegisterId() != null && request.paymentMethod() == PaymentMethod.CASH) {
-            cashService.recordTransaction(request.cashRegisterId(), TransactionType.EXPENSE_PAYMENT,
+        if (request.paymentMethod() == PaymentMethod.CASH) {
+            cashService.recordTransaction(TransactionType.EXPENSE_PAYMENT,
                     saved.getAmount().negate(), "EXPENSE", saved.getId(),
                     "Expense payment: " + saved.getExpenseNumber(), SecurityUtils.getCurrentUserId());
         }

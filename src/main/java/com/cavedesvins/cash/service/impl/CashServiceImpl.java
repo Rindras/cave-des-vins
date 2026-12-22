@@ -101,18 +101,19 @@ public class CashServiceImpl implements CashService {
 
     @Override
     @Transactional
-    public void recordTransaction(Long cashRegisterId, TransactionType type, BigDecimal amount,
+    public void recordTransaction(TransactionType type, BigDecimal amount,
                                   String referenceType, Long referenceId, String description, Long userId) {
-        transactionRepository.save(FinancialTransaction.builder()
-                .cashRegisterId(cashRegisterId)
-                .transactionType(type)
-                .amount(amount)
-                .transactionDate(LocalDateTime.now())
-                .referenceType(referenceType)
-                .referenceId(referenceId)
-                .description(description)
-                .userId(userId)
-                .build());
+        cashSessionRepository.findFirstByStatus(CashSessionStatus.OPEN).ifPresent(session ->
+                transactionRepository.save(FinancialTransaction.builder()
+                        .cashRegisterId(session.getCashRegisterId())
+                        .transactionType(type)
+                        .amount(amount)
+                        .transactionDate(LocalDateTime.now())
+                        .referenceType(referenceType)
+                        .referenceId(referenceId)
+                        .description(description)
+                        .userId(userId)
+                        .build()));
     }
 
     private CashRegisterResponse toRegisterResponse(CashRegister r) {

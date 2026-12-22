@@ -14,6 +14,6 @@ public interface CashService {
     CashSessionResponse closeSession(Long sessionId, CloseCashSessionRequest request);
     PageResponse<CashSessionResponse> findSessions(int page, int size);
     PageResponse<FinancialTransactionResponse> findTransactions(int page, int size);
-    void recordTransaction(Long cashRegisterId, TransactionType type, BigDecimal amount,
+    void recordTransaction(TransactionType type, BigDecimal amount,
                            String referenceType, Long referenceId, String description, Long userId);
 }
