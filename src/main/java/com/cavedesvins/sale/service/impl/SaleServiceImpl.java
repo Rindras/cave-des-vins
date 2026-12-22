@@ -141,9 +141,11 @@ public class SaleServiceImpl implements SaleService {
     }
 
     private SaleResponse toResponse(Sale s) {
+        boolean canSeeCosts = SecurityUtils.hasAuthority("FINANCIAL_REPORT_READ");
         List<SaleItemResponse> items = s.getItems().stream()
                 .map(i -> new SaleItemResponse(i.getId(), i.getProductId(), i.getProductNameSnapshot(),
-                        i.getQuantity(), i.getUnitPrice(), i.getPurchaseCostSnapshot(),
+                        i.getQuantity(), i.getUnitPrice(),
+                        canSeeCosts ? i.getPurchaseCostSnapshot() : null,
                         i.getDiscountAmount(), i.getTotalAmount()))
                 .collect(Collectors.toList());
         return new SaleResponse(s.getId(), s.getSaleNumber(), s.getOperationUuid(), s.getDeviceId(),

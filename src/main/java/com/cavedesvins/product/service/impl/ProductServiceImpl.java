@@ -133,8 +133,10 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private ProductResponse toResponse(Product p) {
+        BigDecimal purchasePrice = SecurityUtils.hasAuthority("FINANCIAL_REPORT_READ")
+                ? p.getPurchasePrice() : null;
         return new ProductResponse(p.getId(), p.getSku(), p.getBarcode(), p.getName(),
-                p.getDescription(), p.getCategoryId(), p.getPurchasePrice(), p.getSellingPrice(),
+                p.getDescription(), p.getCategoryId(), purchasePrice, p.getSellingPrice(),
                 p.getUnit(), p.getMinimumStock(), p.isActive(), p.getVersion(),
                 p.getCreatedAt(), p.getUpdatedAt());
     }
