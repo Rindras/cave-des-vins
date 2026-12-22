@@ -73,6 +73,10 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(stored.getUserId())
                 .orElseThrow(() -> new BusinessException("USER_NOT_FOUND", "User not found", HttpStatus.UNAUTHORIZED));
 
+        if (!user.isActive()) {
+            throw new BusinessException("USER_DEACTIVATED", "Account is deactivated", HttpStatus.UNAUTHORIZED);
+        }
+
         stored.setRevokedAt(Instant.now());
         refreshTokenRepository.save(stored);
 
