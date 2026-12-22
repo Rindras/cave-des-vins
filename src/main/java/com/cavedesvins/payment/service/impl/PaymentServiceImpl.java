@@ -1,5 +1,7 @@
 package com.cavedesvins.payment.service.impl;
 
+import com.cavedesvins.cash.enums.TransactionType;
+import com.cavedesvins.cash.service.CashService;
 import com.cavedesvins.common.exception.ResourceNotFoundException;
 import com.cavedesvins.common.pagination.PageParams;
 import com.cavedesvins.common.response.PageResponse;
@@ -7,6 +9,7 @@ import com.cavedesvins.common.util.SecurityUtils;
 import com.cavedesvins.payment.dto.CreatePaymentRequest;
 import com.cavedesvins.payment.dto.PaymentResponse;
 import com.cavedesvins.payment.entity.Payment;
+import com.cavedesvins.payment.enums.PaymentMethod;
 import com.cavedesvins.payment.repository.PaymentRepository;
 import com.cavedesvins.payment.service.PaymentService;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +26,7 @@ import java.util.stream.Collectors;
 public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentRepository paymentRepository;
+    private final CashService cashService;
 
     @Override
     public PageResponse<PaymentResponse> findAll(int page, int size) {
@@ -56,7 +60,13 @@ public class PaymentServiceImpl implements PaymentService {
                 .reference(request.reference())
                 .createdBy(SecurityUtils.getCurrentUserId())
                 .build();
-        return toResponse(paymentRepository.save(payment));
+        Payment saved = paymentRepository.save(payment);
+        if (request.cashRegisterId() != null && request.paymentMethod() == PaymentMethod.CASH) {
+            cashService.recordTransaction(request.cashRegisterId(), TransactionType.SALE_INCOME,
+                    request.amount(), "PAYMENT", saved.getId(),
+                    "Sale payment", saved.getCreatedBy());
+        }
+        return toResponse(saved);
     }
 
     private PaymentResponse toResponse(Payment p) {

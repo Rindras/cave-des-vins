@@ -3,7 +3,9 @@ package com.cavedesvins.cash.service.impl;
 import com.cavedesvins.cash.dto.*;
 import com.cavedesvins.cash.entity.CashRegister;
 import com.cavedesvins.cash.entity.CashSession;
+import com.cavedesvins.cash.entity.FinancialTransaction;
 import com.cavedesvins.cash.enums.CashSessionStatus;
+import com.cavedesvins.cash.enums.TransactionType;
 import com.cavedesvins.cash.repository.CashRegisterRepository;
 import com.cavedesvins.cash.repository.CashSessionRepository;
 import com.cavedesvins.cash.repository.FinancialTransactionRepository;
@@ -95,6 +97,22 @@ public class CashServiceImpl implements CashService {
                                 t.getTransactionType(), t.getAmount(), t.getTransactionDate(),
                                 t.getReferenceType(), t.getReferenceId(), t.getDescription(), t.getUserId()))
         );
+    }
+
+    @Override
+    @Transactional
+    public void recordTransaction(Long cashRegisterId, TransactionType type, BigDecimal amount,
+                                  String referenceType, Long referenceId, String description, Long userId) {
+        transactionRepository.save(FinancialTransaction.builder()
+                .cashRegisterId(cashRegisterId)
+                .transactionType(type)
+                .amount(amount)
+                .transactionDate(LocalDateTime.now())
+                .referenceType(referenceType)
+                .referenceId(referenceId)
+                .description(description)
+                .userId(userId)
+                .build());
     }
 
     private CashRegisterResponse toRegisterResponse(CashRegister r) {

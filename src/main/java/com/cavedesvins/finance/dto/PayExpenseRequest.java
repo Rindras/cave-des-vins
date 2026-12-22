@@ -7,5 +7,6 @@ import java.time.LocalDateTime;
 
 public record PayExpenseRequest(
         @NotNull PaymentMethod paymentMethod,
-        LocalDateTime paymentDate
+        LocalDateTime paymentDate,
+        Long cashRegisterId
 ) {}

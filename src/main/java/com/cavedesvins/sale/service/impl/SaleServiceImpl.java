@@ -1,5 +1,7 @@
 package com.cavedesvins.sale.service.impl;
 
+import com.cavedesvins.audit.enums.AuditAction;
+import com.cavedesvins.audit.service.AuditService;
 import com.cavedesvins.common.exception.BusinessException;
 import com.cavedesvins.common.exception.DuplicateOperationException;
 import com.cavedesvins.common.exception.ResourceNotFoundException;
@@ -34,6 +36,7 @@ public class SaleServiceImpl implements SaleService {
     private final SaleRepository saleRepository;
     private final ProductService productService;
     private final StockService stockService;
+    private final AuditService auditService;
 
     @Override
     public PageResponse<SaleResponse> findAll(int page, int size) {
@@ -104,6 +107,8 @@ public class SaleServiceImpl implements SaleService {
             stockService.recordSaleDeduction(item.getProductId(), item.getQuantity(), saved.getId(), userId);
         }
 
+        auditService.log(AuditAction.SALE_CREATED, "Sale", saved.getId(),
+                "Sale created: " + saved.getSaleNumber(), userId);
         return toResponse(saved);
     }
 
@@ -124,7 +129,10 @@ public class SaleServiceImpl implements SaleService {
             stockService.recordSaleCancellation(item.getProductId(), item.getQuantity(), sale.getId(), userId);
         }
 
-        return toResponse(saleRepository.save(sale));
+        SaleResponse response = toResponse(saleRepository.save(sale));
+        auditService.log(AuditAction.SALE_CANCELLED, "Sale", id,
+                "Sale cancelled: " + sale.getSaleNumber(), userId);
+        return response;
     }
 
     private Sale findSaleById(Long id) {

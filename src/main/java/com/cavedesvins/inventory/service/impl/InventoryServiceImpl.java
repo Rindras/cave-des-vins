@@ -1,5 +1,7 @@
 package com.cavedesvins.inventory.service.impl;
 
+import com.cavedesvins.audit.enums.AuditAction;
+import com.cavedesvins.audit.service.AuditService;
 import com.cavedesvins.common.exception.BusinessException;
 import com.cavedesvins.common.exception.ResourceNotFoundException;
 import com.cavedesvins.common.pagination.PageParams;
@@ -31,6 +33,7 @@ public class InventoryServiceImpl implements InventoryService {
 
     private final InventorySessionRepository sessionRepository;
     private final StockService stockService;
+    private final AuditService auditService;
 
     @Override
     public PageResponse<InventorySessionResponse> findAll(int page, int size) {
@@ -122,7 +125,10 @@ public class InventoryServiceImpl implements InventoryService {
         session.setStatus(InventoryStatus.COMPLETED);
         session.setCompletedAt(LocalDateTime.now());
         session.setValidatedBy(userId);
-        return toResponse(sessionRepository.save(session));
+        InventorySessionResponse response = toResponse(sessionRepository.save(session));
+        auditService.log(AuditAction.INVENTORY_VALIDATED, "InventorySession", id,
+                "Inventory validated: " + session.getInventoryNumber(), userId);
+        return response;
     }
 
     @Override

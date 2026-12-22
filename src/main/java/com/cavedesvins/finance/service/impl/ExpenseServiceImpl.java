@@ -1,10 +1,15 @@
 package com.cavedesvins.finance.service.impl;
 
+import com.cavedesvins.audit.enums.AuditAction;
+import com.cavedesvins.audit.service.AuditService;
+import com.cavedesvins.cash.enums.TransactionType;
+import com.cavedesvins.cash.service.CashService;
 import com.cavedesvins.common.exception.BusinessException;
 import com.cavedesvins.common.exception.ResourceNotFoundException;
 import com.cavedesvins.common.pagination.PageParams;
 import com.cavedesvins.common.response.PageResponse;
 import com.cavedesvins.common.util.NumberGenerator;
+import com.cavedesvins.common.util.SecurityUtils;
 import com.cavedesvins.finance.dto.*;
 import com.cavedesvins.finance.entity.Expense;
 import com.cavedesvins.finance.entity.ExpenseCategory;
@@ -12,6 +17,7 @@ import com.cavedesvins.finance.enums.ExpenseStatus;
 import com.cavedesvins.finance.repository.ExpenseCategoryRepository;
 import com.cavedesvins.finance.repository.ExpenseRepository;
 import com.cavedesvins.finance.service.ExpenseService;
+import com.cavedesvins.payment.enums.PaymentMethod;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -28,6 +34,8 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     private final ExpenseRepository expenseRepository;
     private final ExpenseCategoryRepository categoryRepository;
+    private final CashService cashService;
+    private final AuditService auditService;
 
     @Override
     public PageResponse<ExpenseResponse> findAll(int page, int size) {
@@ -58,7 +66,10 @@ public class ExpenseServiceImpl implements ExpenseService {
                 .recurringExpenseId(request.recurringExpenseId())
                 .notes(request.notes())
                 .build();
-        return toResponse(expenseRepository.save(expense));
+        Expense saved = expenseRepository.save(expense);
+        auditService.log(AuditAction.EXPENSE_CREATED, "Expense", saved.getId(),
+                "Expense created: " + saved.getExpenseNumber(), SecurityUtils.getCurrentUserId());
+        return toResponse(saved);
     }
 
     @Override
@@ -71,7 +82,13 @@ public class ExpenseServiceImpl implements ExpenseService {
         expense.setStatus(ExpenseStatus.PAID);
         expense.setPaymentMethod(request.paymentMethod());
         expense.setPaymentDate(request.paymentDate() != null ? request.paymentDate() : LocalDateTime.now());
-        return toResponse(expenseRepository.save(expense));
+        Expense saved = expenseRepository.save(expense);
+        if (request.cashRegisterId() != null && request.paymentMethod() == PaymentMethod.CASH) {
+            cashService.recordTransaction(request.cashRegisterId(), TransactionType.EXPENSE_PAYMENT,
+                    saved.getAmount().negate(), "EXPENSE", saved.getId(),
+                    "Expense payment: " + saved.getExpenseNumber(), SecurityUtils.getCurrentUserId());
+        }
+        return toResponse(saved);
     }
 
     @Override
