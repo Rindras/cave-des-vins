@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:tc:mysql:8.0:///cave_des_vins_test
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+app:
+  jwt:
+    secret: test-secret-key-that-is-at-least-256-bits-long-for-testing
+  cors:
+    allowed-origins: http://localhost:4200
