@@ -2,6 +2,11 @@ package com.cavedesvins.synchronization.service.impl;
 
 import com.cavedesvins.common.exception.BusinessException;
 import com.cavedesvins.common.util.SecurityUtils;
+import com.cavedesvins.sale.dto.CancelSaleRequest;
+import com.cavedesvins.sale.dto.CreateSaleRequest;
+import com.cavedesvins.sale.entity.Sale;
+import com.cavedesvins.sale.repository.SaleRepository;
+import com.cavedesvins.sale.service.SaleService;
 import com.cavedesvins.synchronization.dto.*;
 import com.cavedesvins.synchronization.entity.Device;
 import com.cavedesvins.synchronization.entity.SyncOperation;
@@ -20,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +36,8 @@ public class SyncServiceImpl implements SyncService {
     private final SyncOperationRepository syncOperationRepository;
     private final DeviceRepository deviceRepository;
     private final ObjectMapper objectMapper;
+    private final SaleService saleService;
+    private final SaleRepository saleRepository;
 
     @Override
     @Transactional
@@ -37,8 +45,9 @@ public class SyncServiceImpl implements SyncService {
         List<SyncOperationResult> results = new ArrayList<>();
 
         for (SyncOperationDto opDto : request.operations()) {
-            if (syncOperationRepository.existsByOperationUuid(opDto.operationUuid())) {
-                results.add(new SyncOperationResult(opDto.operationUuid(), SyncStatus.SUCCESS, null, null));
+            Optional<SyncOperation> existing = syncOperationRepository.findByOperationUuid(opDto.operationUuid());
+            if (existing.isPresent()) {
+                results.add(new SyncOperationResult(opDto.operationUuid(), SyncStatus.SUCCESS, existing.get().getServerEntityId(), null));
                 continue;
             }
             SyncOperation op = SyncOperation.builder()
@@ -56,11 +65,12 @@ public class SyncServiceImpl implements SyncService {
                     op.setPayload(objectMapper.writeValueAsString(opDto.payload()));
                 }
                 syncOperationRepository.save(op);
-                // Actual operation processing would happen here
+                Long serverEntityId = dispatch(opDto);
+                op.setServerEntityId(serverEntityId);
                 op.setStatus(SyncStatus.SUCCESS);
                 op.setProcessedAt(LocalDateTime.now());
                 syncOperationRepository.save(op);
-                results.add(new SyncOperationResult(opDto.operationUuid(), SyncStatus.SUCCESS, op.getServerEntityId(), null));
+                results.add(new SyncOperationResult(opDto.operationUuid(), SyncStatus.SUCCESS, serverEntityId, null));
             } catch (Exception e) {
                 log.error("Failed to process sync operation {}: {}", opDto.operationUuid(), e.getMessage());
                 op.setStatus(SyncStatus.FAILED);
@@ -70,6 +80,25 @@ public class SyncServiceImpl implements SyncService {
             }
         }
         return new PushSyncResponse(results);
+    }
+
+    private Long dispatch(SyncOperationDto opDto) {
+        return switch (opDto.operationType()) {
+            case SALE_CREATE -> {
+                CreateSaleRequest req = objectMapper.convertValue(opDto.payload(), CreateSaleRequest.class);
+                yield saleService.create(req).id();
+            }
+            case SALE_CANCEL -> {
+                CancelSaleRequest req = objectMapper.convertValue(opDto.payload(), CancelSaleRequest.class);
+                Sale sale = saleRepository.findByOperationUuid(opDto.entityId())
+                        .orElseThrow(() -> new BusinessException("SALE_NOT_FOUND",
+                                "Sale not found: " + opDto.entityId(), HttpStatus.NOT_FOUND));
+                saleService.cancel(sale.getId(), req);
+                yield sale.getId();
+            }
+            default -> throw new BusinessException("UNSUPPORTED_OPERATION",
+                    "Unsupported operation type: " + opDto.operationType(), HttpStatus.BAD_REQUEST);
+        };
     }
 
     @Override
