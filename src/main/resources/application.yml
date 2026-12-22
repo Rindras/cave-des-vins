@@ -45,3 +45,5 @@ app:
     secret: ${JWT_SECRET:change-this-to-a-strong-secret-key-at-least-256-bits-long}
     access-token-expiration-ms: ${JWT_ACCESS_TOKEN_EXPIRATION_MS:900000}
     refresh-token-expiration-ms: ${JWT_REFRESH_TOKEN_EXPIRATION_MS:604800000}
+server:
+  port: 9090   # change to whatever port you want
