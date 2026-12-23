@@ -24,7 +24,7 @@ public class EmployeeController {
     private final EmployeeService employeeService;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('USER_MANAGE')")
+    @PreAuthorize("hasAuthority('USER_MANAGE') or hasAuthority('PAYROLL_MANAGE')")
     @Operation(summary = "List employees")
     public ResponseEntity<ApiResponse<PageResponse<EmployeeResponse>>> findAll(
             @RequestParam(defaultValue = "0") int page,
@@ -33,7 +33,7 @@ public class EmployeeController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('USER_MANAGE')")
+    @PreAuthorize("hasAuthority('USER_MANAGE') or hasAuthority('PAYROLL_MANAGE')")
     public ResponseEntity<ApiResponse<EmployeeResponse>> findById(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(employeeService.findById(id)));
     }
