@@ -2,6 +2,7 @@ package com.cavedesvins.finance.controller;
 
 import com.cavedesvins.common.response.ApiResponse;
 import com.cavedesvins.common.response.PageResponse;
+import com.cavedesvins.common.service.FileStorageService;
 import com.cavedesvins.finance.dto.*;
 import com.cavedesvins.finance.service.ExpenseService;
 import com.cavedesvins.finance.service.RecurringExpenseService;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -24,6 +26,7 @@ public class ExpenseController {
 
     private final ExpenseService expenseService;
     private final RecurringExpenseService recurringExpenseService;
+    private final FileStorageService fileStorageService;
 
     @GetMapping("/expenses")
     @PreAuthorize("hasAuthority('EXPENSE_READ')")
@@ -68,6 +71,18 @@ public class ExpenseController {
         return ResponseEntity.ok(ApiResponse.success(expenseService.cancel(id)));
     }
 
+    @PostMapping("/expenses/{id}/attachment")
+    @PreAuthorize("hasAuthority('EXPENSE_CREATE')")
+    @Operation(summary = "Upload attachment (bill/receipt) for an expense")
+    public ResponseEntity<ApiResponse<ExpenseResponse>> uploadAttachment(
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file) {
+        String filename = fileStorageService.store(file, "expenses/" + id);
+        String url = "/api/v1/files/expenses/" + id + "/" + filename;
+        return ResponseEntity.ok(ApiResponse.success(
+                expenseService.update(id, new UpdateExpenseRequest(null, null, null, null, null, null, url))));
+    }
+
     @GetMapping("/expense-categories")
     @PreAuthorize("hasAuthority('EXPENSE_READ')")
     public ResponseEntity<ApiResponse<List<ExpenseCategoryResponse>>> findAllCategories() {
@@ -100,6 +115,18 @@ public class ExpenseController {
     public ResponseEntity<ApiResponse<RecurringExpenseResponse>> updateRecurring(@PathVariable Long id,
                                                                                  @Valid @RequestBody UpdateRecurringExpenseRequest request) {
         return ResponseEntity.ok(ApiResponse.success(recurringExpenseService.update(id, request)));
+    }
+
+    @PostMapping("/recurring-expenses/{id}/attachment")
+    @PreAuthorize("hasAuthority('EXPENSE_CREATE')")
+    @Operation(summary = "Upload attachment for a recurring expense")
+    public ResponseEntity<ApiResponse<RecurringExpenseResponse>> uploadRecurringAttachment(
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file) {
+        String filename = fileStorageService.store(file, "recurring/" + id);
+        String url = "/api/v1/files/recurring/" + id + "/" + filename;
+        return ResponseEntity.ok(ApiResponse.success(
+                recurringExpenseService.update(id, new UpdateRecurringExpenseRequest(null, null, null, url))));
     }
 
     @PatchMapping("/recurring-expenses/{id}/status")

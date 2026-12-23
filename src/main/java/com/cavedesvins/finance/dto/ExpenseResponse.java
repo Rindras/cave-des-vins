@@ -13,6 +13,8 @@ public record ExpenseResponse(
         Long categoryId,
         String description,
         BigDecimal amount,
+        BigDecimal paidAmount,
+        BigDecimal remainingAmount,
         LocalDate expenseDate,
         LocalDate dueDate,
         ExpenseStatus status,

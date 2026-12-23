@@ -23,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -88,7 +89,10 @@ public class ExpenseServiceImpl implements ExpenseService {
         if (request.dueDate() != null) expense.setDueDate(request.dueDate());
         if (request.notes() != null) expense.setNotes(request.notes());
         if (request.attachmentUrl() != null) expense.setAttachmentUrl(request.attachmentUrl());
-        return toResponse(expenseRepository.save(expense));
+        Expense saved = expenseRepository.save(expense);
+        auditService.log(AuditAction.EXPENSE_UPDATED, "Expense", saved.getId(),
+                "Expense updated: " + saved.getExpenseNumber(), SecurityUtils.getCurrentUserId());
+        return toResponse(saved);
     }
 
     @Override
@@ -98,15 +102,25 @@ public class ExpenseServiceImpl implements ExpenseService {
         if (expense.getStatus() == ExpenseStatus.PAID || expense.getStatus() == ExpenseStatus.CANCELLED) {
             throw new BusinessException("INVALID_STATUS", "Cannot pay expense in status: " + expense.getStatus(), HttpStatus.CONFLICT);
         }
-        expense.setStatus(ExpenseStatus.PAID);
+        BigDecimal remaining = expense.getAmount().subtract(expense.getPaidAmount());
+        BigDecimal paying = request.amount() != null
+                ? request.amount().min(remaining)
+                : remaining;
+        BigDecimal newPaid = expense.getPaidAmount().add(paying);
+        expense.setPaidAmount(newPaid);
         expense.setPaymentMethod(request.paymentMethod());
         expense.setPaymentDate(request.paymentDate() != null ? request.paymentDate() : LocalDateTime.now());
+        expense.setStatus(newPaid.compareTo(expense.getAmount()) >= 0
+                ? ExpenseStatus.PAID : ExpenseStatus.PARTIALLY_PAID);
         Expense saved = expenseRepository.save(expense);
         if (request.paymentMethod() == PaymentMethod.CASH) {
             cashService.recordTransaction(TransactionType.EXPENSE_PAYMENT,
-                    saved.getAmount().negate(), "EXPENSE", saved.getId(),
+                    paying.negate(), "EXPENSE", saved.getId(),
                     "Expense payment: " + saved.getExpenseNumber(), SecurityUtils.getCurrentUserId());
         }
+        auditService.log(AuditAction.EXPENSE_PAID, "Expense", saved.getId(),
+                "Paid " + paying + " of " + saved.getExpenseNumber()
+                        + " (" + saved.getStatus() + ")", SecurityUtils.getCurrentUserId());
         return toResponse(saved);
     }
 
@@ -118,7 +132,10 @@ public class ExpenseServiceImpl implements ExpenseService {
             throw new BusinessException("INVALID_STATUS", "Cannot cancel a paid expense", HttpStatus.CONFLICT);
         }
         expense.setStatus(ExpenseStatus.CANCELLED);
-        return toResponse(expenseRepository.save(expense));
+        Expense saved = expenseRepository.save(expense);
+        auditService.log(AuditAction.EXPENSE_CANCELLED, "Expense", saved.getId(),
+                "Expense cancelled: " + saved.getExpenseNumber(), SecurityUtils.getCurrentUserId());
+        return toResponse(saved);
     }
 
     @Override
@@ -143,10 +160,11 @@ public class ExpenseServiceImpl implements ExpenseService {
     }
 
     private ExpenseResponse toResponse(Expense e) {
+        BigDecimal remaining = e.getAmount().subtract(e.getPaidAmount()).max(BigDecimal.ZERO);
         return new ExpenseResponse(e.getId(), e.getExpenseNumber(), e.getCategoryId(),
-                e.getDescription(), e.getAmount(), e.getExpenseDate(), e.getDueDate(),
-                e.getStatus(), e.getPaymentMethod(), e.getPaymentDate(), e.getNotes(),
-                e.getAttachmentUrl(), e.getCreatedAt());
+                e.getDescription(), e.getAmount(), e.getPaidAmount(), remaining,
+                e.getExpenseDate(), e.getDueDate(), e.getStatus(), e.getPaymentMethod(),
+                e.getPaymentDate(), e.getNotes(), e.getAttachmentUrl(), e.getCreatedAt());
     }
 
     private ExpenseCategoryResponse toCategoryResponse(ExpenseCategory c) {

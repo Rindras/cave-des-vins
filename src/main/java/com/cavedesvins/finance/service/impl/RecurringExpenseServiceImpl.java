@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -91,28 +92,32 @@ public class RecurringExpenseServiceImpl implements RecurringExpenseService {
         List<RecurringExpense> due = recurringExpenseRepository
                 .findByActiveTrueAndNextDueDateLessThanEqual(LocalDate.now());
         for (RecurringExpense re : due) {
-            if (re.getEndDate() != null && re.getNextDueDate().isAfter(re.getEndDate())) {
-                re.setActive(false);
-                recurringExpenseRepository.save(re);
-                log.info("Deactivated expired recurring expense id={}", re.getId());
-                continue;
-            }
+            // dueDate = nextDueDate + grace period (days between startDate and endDate)
+            LocalDate dueDate = re.getEndDate() != null
+                    ? re.getNextDueDate().plusDays(ChronoUnit.DAYS.between(re.getStartDate(), re.getEndDate()))
+                    : null;
             Expense expense = Expense.builder()
                     .expenseNumber(NumberGenerator.generateExpenseNumber())
                     .categoryId(re.getCategoryId())
                     .description(re.getDescription())
                     .amount(re.getAmount())
                     .expenseDate(re.getNextDueDate())
+                    .dueDate(dueDate)
                     .recurringExpenseId(re.getId())
                     .build();
             expenseRepository.save(expense);
-            LocalDate next = computeNextDue(re.getNextDueDate(), re.getFrequency());
-            if (re.getEndDate() != null && next.isAfter(re.getEndDate())) {
-                re.setActive(false);
-            }
-            re.setNextDueDate(next);
+            re.setNextDueDate(computeNextDue(re.getNextDueDate(), re.getFrequency()));
             recurringExpenseRepository.save(re);
             log.info("Generated recurring expense for id={}", re.getId());
+        }
+    }
+
+    @Scheduled(cron = "0 5 6 * * *")
+    @Transactional
+    public void markOverdueExpenses() {
+        int count = expenseRepository.markOverdue(LocalDate.now());
+        if (count > 0) {
+            log.info("Marked {} expense(s) as OVERDUE", count);
         }
     }
 

@@ -32,6 +32,10 @@ public class Expense extends AuditableEntity {
     @Column(name = "amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;
 
+    @Column(name = "paid_amount", nullable = false, precision = 15, scale = 2)
+    @Builder.Default
+    private BigDecimal paidAmount = BigDecimal.ZERO;
+
     @Column(name = "expense_date", nullable = false)
     private LocalDate expenseDate;
 
